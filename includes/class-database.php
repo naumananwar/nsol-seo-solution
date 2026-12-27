@@ -1,6 +1,19 @@
 <?php
 defined('ABSPATH') || exit;
 
+// Kept here because uninstall.php loads this file without the main plugin file.
+define('NSOL_SEO_TABLE_SCORES', 'nsol_seo_scores');
+define('NSOL_SEO_TABLE_COMPETITORS', 'nsol_seo_competitors');
+define('NSOL_SEO_TABLE_SUGGESTIONS', 'nsol_seo_suggestions');
+define('NSOL_SEO_TABLE_KEYWORDS', 'nsol_seo_keywords');
+define('NSOL_SEO_TABLE_KEYWORD_RANKINGS', 'nsol_seo_keyword_rankings');
+define('NSOL_SEO_TABLE_ALERTS', 'nsol_seo_alerts');
+define('NSOL_SEO_TABLE_REPORTS', 'nsol_seo_reports');
+define('NSOL_SEO_TABLE_CACHE', 'nsol_seo_cache');
+define('NSOL_SEO_TABLE_BACKLINK_CHECKS', 'nsol_seo_backlink_checks');
+define('NSOL_SEO_TABLE_PAGE_SPEED', 'nsol_seo_page_speed');
+define('NSOL_SEO_TABLE_AUDIT_LOG', 'nsol_seo_audit_log');
+
 class NSOL_SEO_Database
 {
     private static $tables = [];
@@ -207,8 +220,20 @@ class NSOL_SEO_Database
             dbDelta($sql);
         }
 
-        add_option('nsol_seo_version', NSOL_SEO_VERSION);
-        add_option('nsol_seo_db_version', NSOL_SEO_VERSION);
+        self::upgrade();
+    }
+
+    /** Runs once after each update: user roles, and old "Auto-Fix" buttons that no longer exist. */
+    public static function upgrade()
+    {
+        global $wpdb;
+        NSOL_SEO_Roles::add_roles();
+        $table = self::get_table(NSOL_SEO_TABLE_SUGGESTIONS);
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))) === $table) {
+            $wpdb->query("UPDATE $table SET auto_fixable = 0 WHERE type <> 'robots'");
+        }
+        update_option('nsol_seo_version', NSOL_SEO_VERSION);
+        update_option('nsol_seo_db_version', NSOL_SEO_VERSION);
     }
 
     public static function deactivate()
@@ -240,6 +265,7 @@ class NSOL_SEO_Database
         delete_option('nsol_seo_version');
         delete_option('nsol_seo_db_version');
         delete_option('nsol_seo_settings');
+        delete_option('nsol_seo_shop');
     }
 
     public static function log_audit($action, $details = '')

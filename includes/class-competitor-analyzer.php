@@ -288,7 +288,7 @@ class NSOL_SEO_Competitor_Analyzer
     {
         $parsed = parse_url($url);
         $base = $parsed['scheme'] . '://' . $parsed['host'];
-        $paths = ['/sitemap.xml', '/sitemap_index.xml', '/sitemap/', '/sitemap-index.xml'];
+        $paths = ['/wp-sitemap.xml', '/sitemap.xml', '/sitemap_index.xml', '/sitemap/', '/sitemap-index.xml'];
         foreach ($paths as $path) {
             $r = wp_remote_head($base . $path, ['timeout' => 8]);
             if (!is_wp_error($r) && wp_remote_retrieve_response_code($r) === 200) {

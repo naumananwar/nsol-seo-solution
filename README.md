@@ -1,7 +1,7 @@
 # NSOL SEO Solution
 - **Requires WordPress:** 5.6
-- **Tested up to:** 6.4
-- **Version:** 1.0.0
+- **Tested up to:** 7.1
+- **Version:** 1.1.0
 - **Requires PHP:** 7.4
 - **License:** GPLv2 or later
 
@@ -49,6 +49,20 @@ The competitor analysis crawls public HTML and meta data. Domain authority estim
 Yes. From the Reports page, export comprehensive SEO reports to PDF or CSV format.
 
 ## Changelog
+
+### 1.1.0
+* Shop SEO screen: shop facts, delivery, returns, automatic text and pages to keep out of Google
+* Title, description and heading for the shop page, categories and tags
+* Product data: brand, all photos, condition, delivery cost and time, returns, start date
+* Shop and website data on the home page
+* Cart, checkout, account, search, filtered lists and empty categories stay out of Google and the sitemap
+* One title, description, canonical and robots tag per page; doubles from a theme are taken out
+* Products are shared as products, with photo and price
+* Fixed: opening an editor no longer calls the AI service
+* Fixed: Auto-Fix no longer changes the site name, saved descriptions or web addresses
+* Fixed: robots.txt and advice point to the sitemap WordPress makes
+* Fixed: boxes on the Settings screen can be switched off again
+* Fixed: user roles are set up once per version, not on every page load
 
 ### 1.0.0
 * Initial release
