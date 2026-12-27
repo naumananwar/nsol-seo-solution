@@ -145,7 +145,7 @@ class NSOL_SEO_Auditor
             'suggested_value' => sanitize_textarea_field($suggested_value),
             'fix_instructions' => sanitize_textarea_field($fix_instructions),
             'ai_generated'    => $ai_generated,
-            'auto_fixable'    => $auto_fixable ? 1 : 0,
+            'auto_fixable'    => $auto_fixable && in_array($type, NSOL_SEO_Auto_Fixer::FIXABLE, true) ? 1 : 0,
         ]);
     }
 
@@ -282,7 +282,7 @@ class NSOL_SEO_Auditor
                 __('Every page needs a unique, descriptive title tag for SEO.', 'nsol-seo'),
                 __('No title tag found', 'nsol-seo'),
                 __('Add a unique title tag (50-60 characters) containing primary keywords.', 'nsol-seo'),
-                __('Go to Settings > General and set a Site Title, or use an SEO plugin for per-page titles.', 'nsol-seo'),
+                __('Go to Settings > General and set a Site Title, or write page titles in the NSOL SEO box of each page.', 'nsol-seo'),
                 true
             );
             return;
@@ -331,7 +331,7 @@ class NSOL_SEO_Auditor
                 __('Meta descriptions appear in search results and impact click-through rates.', 'nsol-seo'),
                 __('No meta description', 'nsol-seo'),
                 $this->ai->is_available() ? __('Use AI to generate description', 'nsol-seo') : __('Add a compelling meta description (120-160 characters)', 'nsol-seo'),
-                __('Add a meta description via your SEO plugin or header.php.', 'nsol-seo'),
+                __('Write one in NSOL SEO > Shop SEO > Home page text.', 'nsol-seo'),
                 true
             );
             return;
@@ -386,7 +386,7 @@ class NSOL_SEO_Auditor
                 sprintf(__('Missing: %s. OG tags control social media previews.', 'nsol-seo'), implode(', ', $missing)),
                 __('Missing ' . count($missing) . ' OG tags', 'nsol-seo'),
                 __('Add all essential OG tags for better social sharing.', 'nsol-seo'),
-                __('Use an SEO plugin like Yoast or Rank Math to add OG tags automatically.', 'nsol-seo'),
+                __('NSOL SEO adds these. Add a logo in NSOL SEO > Shop SEO if the picture is missing, and check that your theme calls wp_head().', 'nsol-seo'),
                 false
             );
         }
@@ -612,7 +612,7 @@ class NSOL_SEO_Auditor
                 sprintf(__('Current score: %d/100. Slow sites rank lower.', 'nsol-seo'), $speed['overall_score']),
                 sprintf(__('Score: %d', 'nsol-seo'), $speed['overall_score']),
                 __('Optimize images, enable caching, and use a CDN to improve speed.', 'nsol-seo'),
-                __('Install a caching plugin, optimize images with compression, and consider a CDN.', 'nsol-seo'),
+                __('Turn off plugins you do not use, make large images smaller, and ask your host about caching.', 'nsol-seo'),
                 false
             );
         }
@@ -653,7 +653,7 @@ class NSOL_SEO_Auditor
                 __('Schema markup helps search engines understand your content and enables rich snippets.', 'nsol-seo'),
                 __('No schema found', 'nsol-seo'),
                 __('Add Organization, Website, and Article schema markup.', 'nsol-seo'),
-                __('Use a schema plugin or add JSON-LD manually. Include Organization, Website, and BreadcrumbList.', 'nsol-seo'),
+                __('NSOL SEO adds these on the home page. Fill in NSOL SEO > Shop SEO, and check that your theme calls wp_head().', 'nsol-seo'),
                 false
             );
         }
@@ -662,7 +662,7 @@ class NSOL_SEO_Auditor
     private function audit_sitemap()
     {
         $found = false;
-        $paths = ['/sitemap.xml', '/sitemap_index.xml'];
+        $paths = ['/wp-sitemap.xml', '/sitemap.xml', '/sitemap_index.xml'];
         foreach ($paths as $p) {
             $r = wp_remote_head(home_url($p), ['timeout' => 8]);
             if (!is_wp_error($r) && wp_remote_retrieve_response_code($r) === 200) {
@@ -675,8 +675,8 @@ class NSOL_SEO_Auditor
                 __('No XML sitemap detected', 'nsol-seo'),
                 __('XML sitemaps help search engines discover and index your content.', 'nsol-seo'),
                 __('No sitemap found', 'nsol-seo'),
-                __('Generate an XML sitemap using an SEO plugin.', 'nsol-seo'),
-                __('Use Yoast SEO, Rank Math, or Google XML Sitemaps plugin to generate one.', 'nsol-seo'),
+                __('Use the sitemap WordPress makes at /wp-sitemap.xml.', 'nsol-seo'),
+                __('Allow search engines in Settings > Reading, then save Settings > Permalinks once.', 'nsol-seo'),
                 true
             );
         }
@@ -701,8 +701,8 @@ class NSOL_SEO_Auditor
                     __('robots.txt missing Sitemap directive', 'nsol-seo'),
                     __('Adding your sitemap URL to robots.txt helps crawlers find it faster.', 'nsol-seo'),
                     __('No Sitemap directive', 'nsol-seo'),
-                    __('Add Sitemap: https://yoursite.com/sitemap.xml to robots.txt.', 'nsol-seo'),
-                    __('Edit robots.txt and add "Sitemap: ' . home_url('/sitemap.xml') . '"', 'nsol-seo'),
+                    __('Add Sitemap: https://yoursite.com/wp-sitemap.xml to robots.txt.', 'nsol-seo'),
+                    __('Edit robots.txt and add "Sitemap: ' . home_url('/wp-sitemap.xml') . '"', 'nsol-seo'),
                     true
                 );
             }
@@ -773,7 +773,7 @@ class NSOL_SEO_Auditor
                 __('Canonical tags prevent duplicate content issues.', 'nsol-seo'),
                 __('No canonical tag', 'nsol-seo'),
                 __('Add rel="canonical" link tag to each page.', 'nsol-seo'),
-                __('Use an SEO plugin to automatically add canonical URLs.', 'nsol-seo'),
+                __('NSOL SEO adds these. Check that your theme calls wp_head().', 'nsol-seo'),
                 true
             );
         }
@@ -804,7 +804,7 @@ class NSOL_SEO_Auditor
                 __('HTTPS is a confirmed ranking factor. Without it, users and search engines distrust your site.', 'nsol-seo'),
                 __('HTTP (no SSL)', 'nsol-seo'),
                 __('Install an SSL certificate and force HTTPS.', 'nsol-seo'),
-                __('Contact your hosting provider for a free SSL certificate (Let\'s Encrypt). Then use Really Simple SSL plugin.', 'nsol-seo'),
+                __('Contact your hosting provider for a free SSL certificate (Let\'s Encrypt). Then ask them to send all visitors to https.', 'nsol-seo'),
                 true
             );
         }
@@ -837,7 +837,7 @@ class NSOL_SEO_Auditor
                     __('Author markup can enable author rich snippets in search results.', 'nsol-seo'),
                     __('No author schema', 'nsol-seo'),
                     __('Add author meta tags or schema markup to author pages.', 'nsol-seo'),
-                    __('Use an SEO plugin to enable author schema markup.', 'nsol-seo'),
+                    __('Fill in the author profile under Users > Profile.', 'nsol-seo'),
                     false
                 );
             }
@@ -852,7 +852,7 @@ class NSOL_SEO_Auditor
         $social_patterns = ['facebook\.com/', 'twitter\.com/', 'linkedin\.com/', 'instagram\.com/', 'youtube\.com/'];
         $found = 0;
         foreach ($social_patterns as $p) {
-            if (preg_match('/' . $p . '/i', $html)) $found++;
+            if (preg_match('#' . $p . '#i', $html)) $found++;
         }
         if ($found < 2) {
             $this->add_suggestion('links', 'low',

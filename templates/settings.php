@@ -77,7 +77,7 @@
         <p><?php esc_html_e('Allow the plugin to automatically fix simple SEO issues.', 'nsol-seo'); ?></p>
         <label style="display:flex;align-items:center;gap:8px;">
           <input type="checkbox" name="enable_auto_fix" value="1" <?php checked(!empty($settings['enable_auto_fix'])); ?> />
-          <span><?php esc_html_e('Enable auto-fix for simple issues (permalinks, robots.txt, meta tags with AI)', 'nsol-seo'); ?></span>
+          <span><?php esc_html_e('Enable auto-fix for simple issues (an old robots.txt file)', 'nsol-seo'); ?></span>
         </label>
       </div>
 

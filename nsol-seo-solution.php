@@ -2,8 +2,8 @@
 /**
  * Plugin Name: NSOL SEO Solution
  * Plugin URI:  https://nsol.io/nsol-seo-solution
- * Description: Advanced WordPress SEO plugin with competitor analysis, AI-powered suggestions, keyword research, and automated audits.
- * Version:     1.0.0
+ * Description: Titles, descriptions, product data and sitemap rules for WordPress and WooCommerce shops, with audits, keyword research and competitor analysis.
+ * Version:     1.1.0
  * Author:      NSOL
  * Author URI:  https://nsol.io
  * License:     GPL v2 or later
@@ -16,23 +16,11 @@
 
 defined('ABSPATH') || exit;
 
-define('NSOL_SEO_VERSION', '1.0.0');
+define('NSOL_SEO_VERSION', '1.1.0');
 define('NSOL_SEO_FILE', __FILE__);
 define('NSOL_SEO_DIR', plugin_dir_path(__FILE__));
 define('NSOL_SEO_URL', plugin_dir_url(__FILE__));
 define('NSOL_SEO_BASENAME', plugin_basename(__FILE__));
-
-define('NSOL_SEO_TABLE_SCORES', 'nsol_seo_scores');
-define('NSOL_SEO_TABLE_COMPETITORS', 'nsol_seo_competitors');
-define('NSOL_SEO_TABLE_SUGGESTIONS', 'nsol_seo_suggestions');
-define('NSOL_SEO_TABLE_KEYWORDS', 'nsol_seo_keywords');
-define('NSOL_SEO_TABLE_KEYWORD_RANKINGS', 'nsol_seo_keyword_rankings');
-define('NSOL_SEO_TABLE_ALERTS', 'nsol_seo_alerts');
-define('NSOL_SEO_TABLE_REPORTS', 'nsol_seo_reports');
-define('NSOL_SEO_TABLE_CACHE', 'nsol_seo_cache');
-define('NSOL_SEO_TABLE_BACKLINK_CHECKS', 'nsol_seo_backlink_checks');
-define('NSOL_SEO_TABLE_PAGE_SPEED', 'nsol_seo_page_speed');
-define('NSOL_SEO_TABLE_AUDIT_LOG', 'nsol_seo_audit_log');
 
 define('NSOL_SEO_MIN_PHP', '7.4');
 define('NSOL_SEO_MIN_WP', '5.6');
@@ -57,6 +45,12 @@ require_once NSOL_SEO_DIR . 'includes/class-keyword-research.php';
 require_once NSOL_SEO_DIR . 'includes/class-auto-fixer.php';
 require_once NSOL_SEO_DIR . 'includes/class-email-alerts.php';
 require_once NSOL_SEO_DIR . 'includes/class-report-export.php';
+require_once NSOL_SEO_DIR . 'includes/class-shop-settings.php';
+require_once NSOL_SEO_DIR . 'includes/class-page.php';
+require_once NSOL_SEO_DIR . 'includes/class-head.php';
+require_once NSOL_SEO_DIR . 'includes/class-schema.php';
+require_once NSOL_SEO_DIR . 'includes/class-sitemap.php';
+require_once NSOL_SEO_DIR . 'includes/class-term-fields.php';
 require_once NSOL_SEO_DIR . 'includes/class-meta-boxes.php';
 require_once NSOL_SEO_DIR . 'includes/class-ajax-handler.php';
 require_once NSOL_SEO_DIR . 'includes/class-admin.php';
@@ -67,15 +61,18 @@ register_deactivation_hook(__FILE__, ['NSOL_SEO_Database', 'deactivate']);
 add_action('plugins_loaded', function () {
     load_plugin_textdomain('nsol-seo', false, dirname(NSOL_SEO_BASENAME) . '/languages');
 
-    NSOL_SEO_Roles::add_roles();
+    new NSOL_SEO_Head();
+    new NSOL_SEO_Schema();
+    new NSOL_SEO_Sitemap();
+    new NSOL_SEO_Term_Fields();
     new NSOL_SEO_Meta_Boxes();
     new NSOL_SEO_Admin();
     new NSOL_SEO_Ajax_Handler();
     new NSOL_SEO_Email_Alerts();
-    new NSOL_SEO_Auto_Fixer();
 });
 
 add_action('init', function () {
+    if (get_option('nsol_seo_version') !== NSOL_SEO_VERSION) NSOL_SEO_Database::upgrade();
     if (!wp_next_scheduled('nsol_seo_daily_audit')) {
         wp_schedule_event(time(), 'daily', 'nsol_seo_daily_audit');
     }

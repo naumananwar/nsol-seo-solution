@@ -9,6 +9,7 @@ class NSOL_SEO_Admin
     {
         add_action('admin_menu', [$this, 'add_admin_menu']);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_assets']);
+        add_action('admin_post_nsol_seo_save_shop', [$this, 'save_shop']);
         add_action('admin_footer_text', [$this, 'footer_text']);
     }
 
@@ -33,6 +34,11 @@ class NSOL_SEO_Admin
         $this->hook_suffixes['dashboard'] = add_submenu_page(
             'nsol-seo', __('SEO Dashboard', 'nsol-seo'), __('Dashboard', 'nsol-seo'),
             'nsol_seo_view', 'nsol-seo', [$this, 'render_dashboard']
+        );
+
+        $this->hook_suffixes['shop'] = add_submenu_page(
+            'nsol-seo', __('Shop SEO', 'nsol-seo'), __('Shop SEO', 'nsol-seo'),
+            'nsol_seo_manage_settings', 'nsol-seo-shop', [$this, 'render_shop']
         );
 
         $this->hook_suffixes['competitors'] = add_submenu_page(
@@ -175,6 +181,22 @@ class NSOL_SEO_Admin
         $export = new NSOL_SEO_Report_Export();
         $reports = $export->get_saved_reports();
         include NSOL_SEO_DIR . 'templates/reports.php';
+    }
+
+    public function render_shop()
+    {
+        include NSOL_SEO_DIR . 'templates/shop-seo.php';
+    }
+
+    public function save_shop()
+    {
+        if (!NSOL_SEO_Roles::can_manage_settings()) wp_die(esc_html__('Unauthorized.', 'nsol-seo'), '', ['response' => 403]);
+        check_admin_referer('nsol_seo_save_shop');
+        $in = isset($_POST['shop']) && is_array($_POST['shop']) ? wp_unslash($_POST['shop']) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        update_option(NSOL_SEO_Shop_Settings::OPTION, NSOL_SEO_Shop_Settings::sanitize($in));
+        NSOL_SEO_Database::log_audit('save_settings', 'Shop SEO settings updated');
+        wp_safe_redirect(admin_url('admin.php?page=nsol-seo-shop&saved=1'));
+        exit;
     }
 
     public function render_settings()

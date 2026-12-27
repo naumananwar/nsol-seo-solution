@@ -7,8 +7,6 @@ class NSOL_SEO_Meta_Boxes
     {
         add_action('add_meta_boxes', [$this, 'add_meta_boxes']);
         add_action('save_post', [$this, 'save_meta'], 10, 2);
-        add_action('wp_head', [$this, 'output_meta_tags'], 1);
-        add_filter('pre_get_document_title', [$this, 'filter_title'], 999);
         add_action('admin_enqueue_scripts', [$this, 'enqueue']);
         add_action('wp_ajax_nsol_seo_ai_generate_single_meta', [$this, 'ajax_generate_meta']);
     }
@@ -59,8 +57,10 @@ class NSOL_SEO_Meta_Boxes
         $ai = new NSOL_SEO_AI_Integration();
         $ai_avail = $ai->is_available();
 
-        $generated_title = $ai_avail ? $ai->generate_title($post->post_title) : '';
-        $generated_desc  = $ai_avail ? $ai->generate_meta_description(wp_trim_words($post->post_content ?: $post->post_title, 50)) : '';
+        $is_shop = function_exists('wc_get_page_id') && (int) wc_get_page_id('shop') === (int) $post->ID;
+        $page = ['type' => $is_shop ? 'shop' : ($post->post_type === 'product' && function_exists('wc_get_product') ? 'product' : 'single'), 'id' => (int) $post->ID, 'term' => null];
+        $auto_title = $post->post_title !== '' ? NSOL_SEO_Page::auto_title($page) : '';
+        $auto_desc  = $post->post_title !== '' ? NSOL_SEO_Page::auto_description($page) : '';
         ?>
         <style scoped>
             .nsol-mb-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -86,7 +86,7 @@ class NSOL_SEO_Meta_Boxes
                         <button type="button" class="nsol-ai-gen-btn nsol-ai-title" data-field="title">&#129302; <?php esc_html_e('AI Generate', 'nsol-seo'); ?></button>
                     <?php endif; ?>
                 </label>
-                <input type="text" id="nsol_seo_title" name="nsol_seo_title" value="<?php echo esc_attr($title); ?>" placeholder="<?php echo esc_attr(get_the_title($post->ID)); ?>" maxlength="70" />
+                <input type="text" id="nsol_seo_title" name="nsol_seo_title" value="<?php echo esc_attr($title); ?>" placeholder="<?php echo esc_attr($auto_title); ?>" maxlength="70" />
                 <div class="char-count"><span id="nsol-title-count"><?php echo mb_strlen($title ?: get_the_title($post->ID)); ?></span>/70</div>
             </div>
 
@@ -98,9 +98,17 @@ class NSOL_SEO_Meta_Boxes
                         <button type="button" class="nsol-ai-gen-btn nsol-ai-desc" data-field="description">&#129302; <?php esc_html_e('AI Generate', 'nsol-seo'); ?></button>
                     <?php endif; ?>
                 </label>
-                <textarea id="nsol_seo_description" name="nsol_seo_description" maxlength="320" rows="3"><?php echo esc_textarea($description); ?></textarea>
+                <textarea id="nsol_seo_description" name="nsol_seo_description" maxlength="320" rows="3" placeholder="<?php echo esc_attr($auto_desc); ?>"><?php echo esc_textarea($description); ?></textarea>
                 <div class="char-count"><span id="nsol-desc-count"><?php echo mb_strlen($description); ?></span>/320</div>
             </div>
+
+            <?php if ($is_shop): ?>
+            <div class="full-width">
+                <label for="nsol_seo_heading"><?php esc_html_e('Heading on the page', 'nsol-seo'); ?></label>
+                <input type="text" id="nsol_seo_heading" name="nsol_seo_heading" value="<?php echo esc_attr(get_post_meta($post->ID, '_nsol_seo_heading', true)); ?>" placeholder="<?php echo esc_attr(get_the_title($post->ID)); ?>" />
+                <p class="desc"><?php esc_html_e('Shoppers see this at the top of the shop. Leave empty to use the page name.', 'nsol-seo'); ?></p>
+            </div>
+            <?php endif; ?>
 
             <div>
                 <label for="nsol_seo_og_title"><?php esc_html_e('Open Graph Title', 'nsol-seo'); ?></label>
@@ -155,81 +163,12 @@ class NSOL_SEO_Meta_Boxes
             update_post_meta($post_id, '_' . $field, $value);
         }
 
+        if (isset($_POST['nsol_seo_heading'])) {
+            update_post_meta($post_id, '_nsol_seo_heading', sanitize_text_field($_POST['nsol_seo_heading']));
+        }
+
         $noindex = isset($_POST['nsol_seo_noindex']) ? '1' : '0';
         update_post_meta($post_id, '_nsol_seo_noindex', $noindex);
-    }
-
-    public function filter_title($title)
-    {
-        if (!is_singular()) return $title;
-
-        $post = get_queried_object();
-        if (!$post || !isset($post->ID)) return $title;
-
-        $seo_title = get_post_meta($post->ID, '_nsol_seo_title', true);
-        return $seo_title ?: $title;
-    }
-
-    public function output_meta_tags()
-    {
-        if (is_singular()) {
-            $post = get_queried_object();
-            if (!$post || !isset($post->ID)) return;
-
-            $id = $post->ID;
-
-            $description = get_post_meta($id, '_nsol_seo_description', true);
-            $og_title    = get_post_meta($id, '_nsol_seo_og_title', true);
-            $og_desc     = get_post_meta($id, '_nsol_seo_og_description', true);
-            $og_image    = get_post_meta($id, '_nsol_seo_og_image', true);
-            $noindex     = get_post_meta($id, '_nsol_seo_noindex', true);
-            $canonical   = get_post_meta($id, '_nsol_seo_canonical', true);
-
-            $seo_title   = get_post_meta($id, '_nsol_seo_title', true) ?: get_the_title($id);
-
-            if ($description) {
-                echo "\n" . '<!-- NSOL SEO -->' . "\n";
-                echo '<meta name="description" content="' . esc_attr($description) . '" />' . "\n";
-                echo '<meta property="og:title" content="' . esc_attr($og_title ?: $seo_title) . '" />' . "\n";
-                echo '<meta property="og:description" content="' . esc_attr($og_desc ?: $description) . '" />' . "\n";
-
-                if ($og_image) {
-                    echo '<meta property="og:image" content="' . esc_url($og_image) . '" />' . "\n";
-                } elseif (has_post_thumbnail($id)) {
-                    $img = wp_get_attachment_image_src(get_post_thumbnail_id($id), 'full');
-                    if ($img) {
-                        echo '<meta property="og:image" content="' . esc_url($img[0]) . '" />' . "\n";
-                        echo '<meta property="og:image:width" content="' . intval($img[1]) . '" />' . "\n";
-                        echo '<meta property="og:image:height" content="' . intval($img[2]) . '" />' . "\n";
-                    }
-                }
-
-                echo '<meta property="og:type" content="article" />' . "\n";
-                echo '<meta property="og:url" content="' . esc_url(get_permalink($id)) . '" />' . "\n";
-                echo '<meta name="twitter:card" content="summary_large_image" />' . "\n";
-                echo '<meta name="twitter:title" content="' . esc_attr($og_title ?: $seo_title) . '" />' . "\n";
-                echo '<meta name="twitter:description" content="' . esc_attr($og_desc ?: $description) . '" />' . "\n";
-            }
-
-            if ($noindex === '1') {
-                echo '<meta name="robots" content="noindex, nofollow" />' . "\n";
-            }
-
-            if ($canonical) {
-                echo '<link rel="canonical" href="' . esc_url($canonical) . '" />' . "\n";
-            }
-
-            if ($description || $noindex || $canonical) {
-                echo '<!-- / NSOL SEO -->' . "\n";
-            }
-        } elseif (is_home() || is_front_page()) {
-            $description = get_bloginfo('description');
-            if ($description) {
-                echo "\n" . '<!-- NSOL SEO -->' . "\n";
-                echo '<meta name="description" content="' . esc_attr($description) . '" />' . "\n";
-                echo '<!-- / NSOL SEO -->' . "\n";
-            }
-        }
     }
 
     public function ajax_generate_meta()

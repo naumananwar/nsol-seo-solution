@@ -299,6 +299,11 @@ class NSOL_SEO_Ajax_Handler
             }
         }
 
+        // A box that is not ticked is not sent, so a missing one means "off".
+        foreach (['enable_auto_fix', 'enable_weekly_report', 'enable_broken_link_alerts'] as $box) {
+            if (!isset($_POST[$box])) $settings[$box] = '';
+        }
+
         update_option('nsol_seo_settings', $settings);
         NSOL_SEO_Database::log_audit('save_settings', 'Settings updated');
         wp_send_json_success(['message' => __('Settings saved!', 'nsol-seo')]);
